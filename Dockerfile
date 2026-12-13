@@ -1,5 +1,6 @@
 # Ubuntu 22.04 + the official Blender release, for headless GPU rendering (Cycles, CUDA/OptiX).
-# The NVIDIA driver comes from the host (NVIDIA container runtime); nothing else is added.
+# The NVIDIA driver comes from the host (NVIDIA container runtime). OpenSSH is in it for providers that run the
+# image's own start command (start.sh: key-only login from PUBLIC_KEY); others replace the command with their own.
 FROM ubuntu:22.04
 
 ARG BLENDER_VERSION=5.2.5
@@ -9,7 +10,7 @@ ENV DEBIAN_FRONTEND=noninteractive \
 
 RUN apt-get update -qq \
  && apt-get install -y -qq --no-install-recommends ca-certificates curl xz-utils libxrender1 libxi6 libxkbcommon0 \
-      libsm6 libgl1 libegl1 libxxf86vm1 libxfixes3 \
+      libsm6 libgl1 libegl1 libxxf86vm1 libxfixes3 openssh-server \
  && cd /opt \
  && curl -fsSLO "https://download.blender.org/release/Blender${BLENDER_SERIES}/blender-${BLENDER_VERSION}-linux-x64.tar.xz" \
  && curl -fsSL "https://download.blender.org/release/Blender${BLENDER_SERIES}/blender-${BLENDER_VERSION}.sha256" \
@@ -18,5 +19,9 @@ RUN apt-get update -qq \
  && rm "blender-${BLENDER_VERSION}-linux-x64.tar.xz" \
  && ln -s "/opt/blender-${BLENDER_VERSION}-linux-x64/blender" /usr/local/bin/blender \
  && apt-get purge -y -qq curl xz-utils && apt-get autoremove -y -qq \
- && rm -rf /var/lib/apt/lists/* \
+ && rm -rf /var/lib/apt/lists/* /etc/ssh/ssh_host_* \
  && blender --version | head -1
+
+COPY start.sh /usr/local/bin/start.sh
+RUN chmod 755 /usr/local/bin/start.sh
+CMD ["/usr/local/bin/start.sh"]
